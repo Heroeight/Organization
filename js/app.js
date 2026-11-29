@@ -46,6 +46,8 @@ function initials(name){
 function avatarNode(person, sizeClass){
   if(person.img){
     const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
     img.src = person.img; img.alt = person.name;
     img.className = sizeClass;
     return img;
@@ -892,17 +894,21 @@ if(finePointer && !reduceMotion){
   const dot = document.getElementById('cursorDot');
   let rx=innerWidth/2, ry=innerHeight/2, mx=rx, my=ry;
   let cursorFrame = 0;
-  dot.style.left = mx+'px'; dot.style.top = my+'px';
-  ring.style.left = rx+'px'; ring.style.top = ry+'px';
+  const positionCursor = (element, x, y)=>{
+    element.style.setProperty('--cursor-x', x+'px');
+    element.style.setProperty('--cursor-y', y+'px');
+  };
+  positionCursor(dot, mx, my);
+  positionCursor(ring, rx, ry);
   window.addEventListener('mousemove', e=>{
     mx = e.clientX; my = e.clientY;
-    dot.style.left = mx+'px'; dot.style.top = my+'px';
+    positionCursor(dot, mx, my);
     if(!cursorFrame) cursorFrame = requestAnimationFrame(loop);
   });
   function loop(){
     cursorFrame = 0;
     rx += (mx-rx)*0.18; ry += (my-ry)*0.18;
-    ring.style.left = rx+'px'; ring.style.top = ry+'px';
+    positionCursor(ring, rx, ry);
     if(Math.abs(mx-rx) > 0.1 || Math.abs(my-ry) > 0.1){
       cursorFrame = requestAnimationFrame(loop);
     }
@@ -943,18 +949,24 @@ if(!reduceMotion){
 /* ========================= nav scroll progress ========================= */
 const progressBar = document.getElementById('navProgress');
 let lastNavScrollY = window.scrollY;
+let scrollFrame = 0;
 window.addEventListener('scroll', ()=>{
-  const h = document.documentElement;
-  const pct = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
-  progressBar.style.width = pct + '%';
-  const currentY = window.scrollY;
-  const nav = document.querySelector('.nav');
-  if(currentY < 80 || currentY < lastNavScrollY - 6){
-    nav.classList.remove('nav-hidden');
-  }else if(currentY > lastNavScrollY + 6){
-    nav.classList.add('nav-hidden');
-  }
-  lastNavScrollY = currentY;
+  if(scrollFrame) return;
+  scrollFrame = requestAnimationFrame(()=>{
+    scrollFrame = 0;
+    const h = document.documentElement;
+    const maxScroll = h.scrollHeight - h.clientHeight;
+    const progress = maxScroll > 0 ? h.scrollTop / maxScroll : 0;
+    progressBar.style.transform = 'scaleX('+Math.min(1, Math.max(0, progress))+')';
+    const currentY = window.scrollY;
+    const nav = document.querySelector('.nav');
+    if(currentY < 80 || currentY < lastNavScrollY - 6){
+      nav.classList.remove('nav-hidden');
+    }else if(currentY > lastNavScrollY + 6){
+      nav.classList.add('nav-hidden');
+    }
+    lastNavScrollY = currentY;
+  });
 }, { passive:true });
 
 /* ========================= ember particles ========================= */
