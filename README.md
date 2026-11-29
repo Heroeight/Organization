@@ -5,3 +5,4 @@ TODO LIST:
 -masukkin motto ketua dan wakil
 -masukin aftermovie
 -masukin link google drive untuk foto tiap event
+test
